@@ -33,6 +33,12 @@ function CatchForm() {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [creatingSpot, setCreatingSpot] = useState(false);
+  const [newSpotName, setNewSpotName] = useState("");
+  const [newSpotType, setNewSpotType] = useState<string>("pond");
+  const [newSpotLat, setNewSpotLat] = useState<string>("");
+  const [newSpotLon, setNewSpotLon] = useState<string>("");
+  const [locating, setLocating] = useState(false);
 
   useEffect(() => {
     fetch("/api/species")
@@ -47,18 +53,56 @@ function CatchForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!speciesId || !spotId) return;
+    if (!speciesId) return;
+    if (!spotId && !creatingSpot) return;
 
     setSubmitting(true);
     setError(null);
 
     try {
+      let finalSpotId = spotId;
+
+      if (creatingSpot) {
+        if (!newSpotName.trim() || !newSpotLat || !newSpotLon) {
+          setError("New spot name and coordinates are required.");
+          setSubmitting(false);
+          return;
+        }
+        const latNum = parseFloat(newSpotLat);
+        const lonNum = parseFloat(newSpotLon);
+        if (!Number.isFinite(latNum) || !Number.isFinite(lonNum)) {
+          setError("Latitude and longitude must be valid numbers.");
+          setSubmitting(false);
+          return;
+        }
+
+        const spotRes = await fetch("/api/spots", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: newSpotName.trim(),
+            type: newSpotType,
+            latitude: latNum,
+            longitude: lonNum,
+            description: null,
+            state: null,
+            county: null,
+          }),
+        });
+        if (!spotRes.ok) {
+          throw new Error("Failed to create spot");
+        }
+        const createdSpot: SpotOption = await spotRes.json();
+        finalSpotId = createdSpot.id;
+        setSpots((prev) => [...prev, createdSpot]);
+      }
+
       const res = await fetch("/api/catches", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           speciesId,
-          spotId,
+          spotId: finalSpotId,
           date,
           weight: weight ? parseFloat(weight) : null,
           length: length ? parseFloat(length) : null,
@@ -75,25 +119,114 @@ function CatchForm() {
     }
   };
 
+  const handleUseMyLocation = () => {
+    if (!navigator.geolocation) {
+      setError("Geolocation is not supported by this browser.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setNewSpotLat(pos.coords.latitude.toString());
+        setNewSpotLon(pos.coords.longitude.toString());
+      },
+      () => {
+        setLocating(false);
+        setError("Failed to get current location.");
+      }
+    );
+  };
+
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div>
         <label className="mb-1.5 block text-sm font-medium">
           Fishing Spot <span className="text-destructive">*</span>
         </label>
-        <select
-          value={spotId}
-          onChange={(e) => setSpotId(e.target.value)}
-          required
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-        >
-          <option value="">Select a spot...</option>
-          {spots.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name} ({s.type})
-            </option>
-          ))}
-        </select>
+        <div className="flex items-center gap-2">
+          <select
+            value={spotId}
+            onChange={(e) => setSpotId(e.target.value)}
+            disabled={creatingSpot}
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            <option value="">Select a spot...</option>
+            {spots.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name} ({s.type})
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => {
+              setCreatingSpot((v) => !v);
+              setError(null);
+            }}
+            className="whitespace-nowrap rounded-md border border-border bg-background px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent"
+          >
+            {creatingSpot ? "Use existing" : "New spot"}
+          </button>
+        </div>
+        {creatingSpot && (
+          <div className="mt-3 space-y-2 rounded-md border border-dashed border-border bg-muted/40 p-3">
+            <div className="text-xs font-medium text-muted-foreground mb-1">
+              Create a new fishing spot
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium">Name</label>
+              <input
+                value={newSpotName}
+                onChange={(e) => setNewSpotName(e.target.value)}
+                placeholder="Neighborhood Pond, Hidden Creek..."
+                className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium">Type</label>
+                <select
+                  value={newSpotType}
+                  onChange={(e) => setNewSpotType(e.target.value)}
+                  className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="pond">Pond</option>
+                  <option value="lake">Lake</option>
+                  <option value="river">River</option>
+                  <option value="creek">Creek</option>
+                  <option value="reservoir">Reservoir</option>
+                  <option value="coastal">Coastal</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-medium">Coordinates</label>
+                <div className="grid grid-cols-2 gap-1">
+                  <input
+                    value={newSpotLat}
+                    onChange={(e) => setNewSpotLat(e.target.value)}
+                    placeholder="Lat"
+                    className="rounded-md border border-input bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                  <input
+                    value={newSpotLon}
+                    onChange={(e) => setNewSpotLon(e.target.value)}
+                    placeholder="Lon"
+                    className="rounded-md border border-input bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleUseMyLocation}
+                  disabled={locating}
+                  className="mt-1 self-start rounded-md border border-border bg-background px-2 py-1 text-[10px] font-medium text-muted-foreground hover:bg-accent disabled:opacity-50"
+                >
+                  {locating ? "Locating..." : "Use my location"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       <div>

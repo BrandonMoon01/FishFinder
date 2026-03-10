@@ -29,11 +29,12 @@ export default function HomePage() {
   const [filteredType, setFilteredType] = useState<string | null>(null);
   const [spots, setSpots] = useState<SpotData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [addSpotMode, setAddSpotMode] = useState(false);
 
-  useEffect(() => {
+  const refreshSpots = () => {
     fetch("/api/spots")
       .then((res) => res.json())
-      .then((data) => {
+      .then((data: SpotData[]) => {
         setSpots(data);
         setIsLoading(false);
       })
@@ -41,6 +42,10 @@ export default function HomePage() {
         console.error("Failed to fetch spots:", err);
         setIsLoading(false);
       });
+  };
+
+  useEffect(() => {
+    refreshSpots();
   }, []);
 
   if (isLoading) {
@@ -59,9 +64,16 @@ export default function HomePage() {
         onSearchChange={setSearch}
         filteredType={filteredType}
         onFilterChange={setFilteredType}
+        addMode={addSpotMode}
+        onToggleAddMode={() => setAddSpotMode((m) => !m)}
       />
       <div className="flex-1 relative">
-        <FishingMap spots={spots} filteredType={filteredType} />
+        <FishingMap
+          spots={spots}
+          filteredType={filteredType}
+          addMode={addSpotMode}
+          onSpotCreated={refreshSpots}
+        />
       </div>
     </div>
   );

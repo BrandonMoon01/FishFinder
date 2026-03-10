@@ -22,6 +22,8 @@ interface MapSidebarProps {
   onSearchChange: (value: string) => void;
   filteredType: string | null;
   onFilterChange: (type: string | null) => void;
+  addMode: boolean;
+  onToggleAddMode: () => void;
 }
 
 export default function MapSidebar({
@@ -30,6 +32,8 @@ export default function MapSidebar({
   onSearchChange,
   filteredType,
   onFilterChange,
+  addMode,
+  onToggleAddMode,
 }: MapSidebarProps) {
   const filtered = spots.filter((s) => {
     const matchesType = !filteredType || s.type === filteredType;
@@ -41,10 +45,23 @@ export default function MapSidebar({
   return (
     <div className="flex h-full w-80 flex-col border-r border-border bg-card">
       <div className="border-b border-border p-4">
-        <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
-          <MapPin className="h-5 w-5 text-primary" />
-          Fishing Spots
-        </h2>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <MapPin className="h-5 w-5 text-primary" />
+            Fishing Spots
+          </h2>
+          <button
+            type="button"
+            onClick={onToggleAddMode}
+            className={`rounded-md border px-2 py-1 text-xs font-medium transition-colors ${
+              addMode
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-border bg-background text-muted-foreground hover:bg-accent"
+            }`}
+          >
+            {addMode ? "Click map to add…" : "Add Spot"}
+          </button>
+        </div>
         <div className="relative mb-3">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
