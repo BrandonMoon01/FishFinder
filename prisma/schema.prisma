@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model FishingSpot {
+  id          String        @id @default(cuid())
+  name        String
+  type        String
+  latitude    Float
+  longitude   Float
+  description String?
+  state       String?
+  county      String?
+  imageUrl    String?
+  createdAt   DateTime      @default(now())
+  species     SpotSpecies[]
+  catches     Catch[]
+}
+
+model Species {
+  id             String        @id @default(cuid())
+  commonName     String        @unique
+  scientificName String?
+  imageUrl       String?
+  description    String?
+  avgWeight      Float?
+  avgLength      Float?
+  spots          SpotSpecies[]
+  catches        Catch[]
+  fishdex        FishDexEntry?
+}
+
+model SpotSpecies {
+  id         String      @id @default(cuid())
+  spot       FishingSpot @relation(fields: [spotId], references: [id], onDelete: Cascade)
+  spotId     String
+  species    Species     @relation(fields: [speciesId], references: [id], onDelete: Cascade)
+  speciesId  String
+  source     String      @default("user_reported")
+  confidence Float       @default(0.5)
+
+  @@unique([spotId, speciesId])
+}
+
+model Catch {
+  id        String      @id @default(cuid())
+  species   Species     @relation(fields: [speciesId], references: [id])
+  speciesId String
+  spot      FishingSpot @relation(fields: [spotId], references: [id])
+  spotId    String
+  date      DateTime    @default(now())
+  weight    Float?
+  length    Float?
+  lure      String?
+  notes     String?
+  imageUrl  String?
+  createdAt DateTime    @default(now())
+}
+
+model FishDexEntry {
+  id                 String   @id @default(cuid())
+  species            Species  @relation(fields: [speciesId], references: [id])
+  speciesId          String   @unique
+  firstCaughtDate    DateTime
+  totalCaught        Int      @default(1)
+  personalBestWeight Float?
+  personalBestLength Float?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
