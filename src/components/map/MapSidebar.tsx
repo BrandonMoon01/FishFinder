@@ -4,7 +4,7 @@ import { getSpotTypeColor, getSpotTypeLabel } from "@/lib/utils";
 import Link from "next/link";
 import { Search, Filter, MapPin } from "lucide-react";
 
-const SPOT_TYPES = ["lake", "river", "pond", "coastal"] as const;
+const SPOT_TYPES = ["lake", "river", "pond", "coastal", "creek", "reservoir"] as const;
 
 interface SpotData {
   id: string;

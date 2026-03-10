@@ -1,4 +1,4 @@
-export type SpotType = "lake" | "river" | "pond" | "coastal";
+export type SpotType = "lake" | "river" | "pond" | "coastal" | "creek" | "reservoir";
 
 export interface FishingSpotWithRelations {
   id: string;

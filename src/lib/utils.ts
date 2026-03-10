@@ -33,6 +33,10 @@ export function getSpotTypeColor(type: string): string {
       return "#22c55e";
     case "coastal":
       return "#f97316";
+    case "creek":
+      return "#0ea5e9";
+    case "reservoir":
+      return "#8b5cf6";
     default:
       return "#6b7280";
   }
